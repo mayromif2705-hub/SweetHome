@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nuestro Hogar ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #FFF7FB;
+      --surface: #FFFFFF;
+      --surface-soft: #FDEEF6;
+      --text: #3B3151;
+      --muted: #8B7FA6;
+      --pink: #FF9EC7;
+      --mint: #8FE5C3;
+      --lav: #C7B8FF;
+      --butter: #FFE28A;
+      --sky: #9ED8FF;
+      --coral: #FF9A9A;
+      --shadow: 0 8px 24px rgba(102, 74, 138, 0.12);
+      --radius: 24px;
+    }
+    body.dark {
+      --bg: #1F1B2E;
+      --surface: #2B2540;
+      --surface-soft: #352E4D;
+      --text: #F6F0FF;
+      --muted: #B9ACD4;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Fredoka', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 92px; min-height: 100vh; }
+    button, input, select, textarea { font-family: inherit; }
+
+    .container { max-width: 520px; margin: 0 auto; padding: 14px 14px 20px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .brand { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .icon-btn {
+      border: none; background: var(--surface); color: var(--text); width: 42px; height: 42px;
+      border-radius: 50%; box-shadow: var(--shadow); font-size: 1.2rem; cursor: pointer;
+    }
+
+    .card {
+      background: var(--surface); border-radius: var(--radius); padding: 16px;
+      box-shadow: var(--shadow); margin-bottom: 14px; border: 2px solid transparent;
+    }
+    .card.disputa { border-color: var(--butter); background: rgba(255, 226, 138, 0.22); }
+    .card.overbudget { border-color: var(--coral); animation: wiggle 0.5s ease; }
+    @keyframes wiggle { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)} }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .gap-sm { gap: 8px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .small { font-size: 0.82rem; }
+    .bold { font-weight: 700; }
+    .hidden { display: none !important; }
+
+    .btn {
+      border: none; border-radius: 18px; padding: 12px 16px; font-weight: 600; font-size: 0.96rem;
+      cursor: pointer; background: var(--lav); color: #2D2345; transition: transform .1s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-pink { background: var(--pink); }
+    .btn-mint { background: var(--mint); }
+    .btn-sky { background: var(--sky); }
+    .btn-butter { background: var(--butter); }
+    .btn-coral { background: var(--coral); }
+    .btn-sm { padding: 7px 12px; font-size: 0.84rem; border-radius: 14px; }
+    .btn-block { width: 100%; }
+
+    input, select, textarea {
+      width: 100%; border: 2px solid var(--surface-soft); background: var(--surface-soft);
+      color: var(--text); border-radius: 16px; padding: 11px 12px; font-size: 0.95rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--lav); }
+    label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
+    .field { margin-bottom: 10px; }
+
+    .podium { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .player {
+      background: var(--surface-soft); border-radius: 22px; padding: 14px 10px; text-align: center; position: relative;
+    }
+    .crown { font-size: 1.5rem; position: absolute; top: -12px; left: 50%; transform: translateX(-50%); }
+    .avatar {
+      width: 58px; height: 58px; border-radius: 50%; margin: 4px auto 6px; display: flex;
+      align-items: center; justify-content: center; font-size: 1.8rem; border: 4px solid #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .score-big { font-size: 1.7rem; font-weight: 700; }
+    .progress-bg { height: 14px; background: var(--surface-soft); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+    .progress-fill { height: 100%; border-radius: 99px; transition: width .35s ease; }
+
+    .task-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .task-chip {
+      border: 2px solid var(--surface-soft); background: var(--surface); border-radius: 20px; padding: 12px 10px;
+      text-align: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .task-chip:active { transform: scale(0.95); }
+    .task-emoji { font-size: 1.8rem; display: block; margin-bottom: 4px; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 0.76rem; font-weight: 700;
+      background: var(--surface-soft); color: var(--text);
+    }
+    .badge-mint { background: var(--mint); color: #1f4d3b; }
+    .badge-butter { background: var(--butter); color: #5c4600; }
+    .badge-coral { background: var(--coral); color: #5c1919; }
+    .badge-sky { background: var(--sky); color: #164463; }
+
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 0; border-bottom: 1.5px dashed var(--surface-soft);
+    }
+    .list-item:last-child { border-bottom: none; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      display: flex; justify-content: space-around; align-items: center; padding: 8px 6px 14px;
+      box-shadow: 0 -6px 20px rgba(80, 56, 120, 0.12); border-radius: 24px 24px 0 0; z-index: 40;
+    }
+    .nav-btn {
+      border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column;
+      align-items: center; gap: 2px; font-size: 0.72rem; font-weight: 600; cursor: pointer; position: relative; padding: 4px 10px;
+    }
+    .nav-btn .ni { font-size: 1.35rem; }
+    .nav-btn.active { color: var(--text); }
+    .nav-btn.active .ni { transform: translateY(-2px) scale(1.1); }
+    .nav-dot {
+      position: absolute; top: 0; right: 6px; background: var(--coral); color: #fff;
+      font-size: 0.65rem; min-width: 17px; height: 17px; border-radius: 99px; display: flex;
+      align-items: center; justify-content: center; padding: 0 4px; font-weight: 700;
+    }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(31, 27, 46, 0.5); z-index: 60;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .sheet {
+      background: var(--surface); width: 100%; max-width: 520px; border-radius: 28px 28px 0 0;
+      padding: 18px 18px 28px; max-height: 88vh; overflow-y: auto; animation: slideUp .22s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .center-modal { align-items: center; padding: 18px; }
+    .center-modal .sheet { border-radius: 28px; text-align: center; }
+
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-soft); padding: 5px; border-radius: 18px; margin-bottom: 12px; }
+    .seg button { border: none; background: transparent; color: var(--muted); padding: 9px; border-radius: 14px; font-weight: 700; cursor: pointer; }
+    .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+    .auth-wrap { max-width: 420px; margin: 40px auto; padding: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- PANTALLA AUTH -->
+  <div id="authScreen" class="auth-wrap hidden">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:3rem;">🏡✨</div>
+      <h1 style="margin:6px 0 4px;">Nuestro Hogar</h1>
+      <p class="muted" id="inviteBanner">Convivencia en modo juego pastel</p>
+      <div class="seg" style="margin-top:14px;">
+        <button id="authTabLogin" class="active" onclick="setAuthMode('login')">Entrar</button>
+        <button id="authTabReg" onclick="setAuthMode('reg')">Crear cuenta</button>
+      </div>
+      <div id="regNameField" class="field hidden" style="text-align:left;">
+        <label>Tu nombre o apodo</label>
+        <input id="authName" placeholder="Ej: Mayra" />
+      </div>
+      <div class="field" style="text-align:left;">
+        <label>Email</label>
+        <input id="authEmail" type="email" placeholder="tu@email.com" />
+      </div>
+      <div class="field" style="text-align:left;">
+        <label>Contraseña</label>
+        <input id="authPass" type="password" placeholder="••••••" />
+      </div>
+      <div id="regInviteField" class="field hidden" style="text-align:left;">
+        <label>Código de invitación (opcional si creás hogar nuevo)</label>
+        <input id="authInvite" placeholder="Ej: A1B2C3D4" />
+      </div>
+      <button class="btn btn-pink btn-block" onclick="submitAuth()">¡Vamos!</button>
+      <p id="authMsg" class="small" style="color:#d9534f;margin-top:10px;"></p>
+    </div>
+  </div>
+
+  <!-- APP PRINCIPAL -->
+  <div id="appScreen" class="container hidden">
+    <div class="topbar">
+      <div class="brand">🏡 <span id="hogarNombreTxt">Nuestro Hogar</span></div>
+      <div class="row gap-sm">
+        <button class="icon-btn" onclick="toggleDark()" title="Modo oscuro">🌙</button>
+        <button class="icon-btn" onclick="cargarTodo()" title="Actualizar">🔄</button>
+      </div>
+    </div>
+
+    <!-- TAB: HOY -->
+    <section id="tab-hoy">
+      <div class="card">
+        <div id="podiumWrap" class="podium"></div>
+        <div class="progress-bg"><div id="compareBar" class="progress-fill" style="background:var(--pink);width:50%;"></div></div>
+        <p id="compareTxt" class="small muted" style="text-align:center;margin:8px 0 0;"></p>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <span class="bold">✨ Tareas de hoy (tocá para sumar)</span>
+        </div>
+        <div id="tareasGrid" class="task-grid"></div>
+      </div>
+
+      <div class="card">
+        <span class="bold">📜 Hechas hoy</span>
+        <div id="hechasHoyList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB: GASTOS -->
+    <section id="tab-gastos" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <label style="margin:0;">Mes en curso</label>
+            <input type="month" id="gastosMes" onchange="renderGastos()" style="padding:7px 10px;width:auto;margin-top:4px;" />
+          </div>
+          <button class="btn btn-sky btn-sm" onclick="abrirModalPresupuestos()">⚙️ Presupuestos</button>
+        </div>
+      </div>
+
+      <div class="seg">
+        <button id="gTabFijos" class="active" onclick="setGastosSub('fijos')">🧾 Fijos One-Shot</button>
+        <button id="gTabVar" onclick="setGastosSub('var')">🛒 Variables</button>
+      </div>
+
+      <div id="gastosFijosWrap"></div>
+      <div id="gastosVarWrap" class="hidden">
+        <div id="termometrosWrap"></div>
+        <div class="card">
+          <div class="row" style="margin-bottom:10px;">
+            <span class="bold">➕ Cargar gasto variable</span>
+          </div>
+          <div class="field"><label>Categoría</label>
+            <select id="gvCat"><option value="super">🛒 Compras súper</option><option value="gustitos">🍦 Gustitos</option><option value="salidas">🍕 Salidas compartidas</option></select>
+          </div>
+          <div class="field"><label>Descripción</label><input id="gvDesc" placeholder="Ej: Día / Helado / Cena" /></div>
+          <div class="field"><label>Monto ($)</label><input id="gvMonto" type="number" step="0.01" placeholder="0" /></div>
+          <div class="field"><label>Responsables (podés elegir ambos)</label><div id="gvRespChecks" class="row" style="justify-content:flex-start;flex-wrap:wrap;"></div></div>
+          <button class="btn btn-mint btn-block" onclick="guardarGastoVariable()">Guardar gasto</button>
+        </div>
+        <div class="card">
+          <span class="bold">📋 Movimientos del mes</span>
+          <div id="gvList" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: PREMIOS -->
+    <section id="tab-premios" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <span class="bold">🎁 Catálogo de Premios</span>
+          <span class="badge badge-mint" id="misPuntosBadge">0 pts</span>
+        </div>
+        <div id="premiosList"></div>
+      </div>
+      <div class="card">
+        <span class="bold">➕ Agregar premio</span>
+        <div class="row gap-sm" style="margin-top:8px;">
+          <input id="prIcono" value="🍿" style="width:62px;text-align:center;" />
+          <input id="prTitulo" placeholder="Ej: Elegir peli" />
+          <input id="prCosto" type="number" placeholder="Pts" style="width:82px;" />
+        </div>
+        <button class="btn btn-pink btn-block" style="margin-top:10px;" onclick="crearPremio()">Sumar premio</button>
+      </div>
+    </section>
+
+    <!-- TAB: AGENDA -->
+    <section id="tab-agenda" class="hidden">
+      <div class="card">
+        <span class="bold">📅 Agendar evento</span>
+        <div class="field" style="margin-top:8px;"><input id="evTitulo" placeholder="Ej: Cena aniversario / Médico" /></div>
+        <div class="row gap-sm" style="margin-bottom:10px;">
+          <input id="evFecha" type="date" />
+          <select id="evTipo">
+            <option value="comun">💜 En común</option>
+            <option value="mio">🩷 Mío</option>
+            <option value="pareja">🩵 De mi pareja</option>
+          </select>
+        </div>
+        <button class="btn btn-sky btn-block" onclick="crearEvento()">Guardar en agenda</button>
+      </div>
+      <div class="card">
+        <span class="bold">🗓️ Próximos eventos</span>
+        <div id="agendaList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB: MÁS -->
+    <section id="tab-mas" class="hidden">
+      <div class="card">
+        <span class="bold">⚖️ Objeciones pendientes</span>
+        <div id="objecionesList" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <span class="bold">🦄 Enviar mensajito sorpresa (1 sola vez)</span>
+        <p class="muted small" style="margin:4px 0 8px;">Cuando tu pareja abra la app, un unicornio le llevará tu nota y desaparecerá.</p>
+        <textarea id="uniTexto" rows="2" placeholder="Ej: ¡Gracias por ordenar hoy, te amo!"></textarea>
+        <button class="btn btn-pink btn-block" style="margin-top:8px;" onclick="enviarUnicornio()">Enviar con Unicornio 🦄</button>
+      </div>
+
+      <div class="card">
+        <span class="bold">🛠️ Configurar tareas y puntajes</span>
+        <div class="row gap-sm" style="margin-top:8px;">
+          <input id="tIcono" value="🧹" style="width:60px;text-align:center;" />
+          <input id="tTitulo" placeholder="Nueva tarea" />
+          <input id="tPuntos" type="number" placeholder="Pts" style="width:76px;" />
+        </div>
+        <button class="btn btn-mint btn-block" style="margin-top:8px;" onclick="crearTarea()">Agregar tarea</button>
+        <div id="configTareasList" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <span class="bold">💌 Invitar a mi pareja</span>
+        <p class="muted small" style="margin:4px 0 8px;">Compartí este link para que se sume a tu mismo espacio sin mezclarse con nadie más.</p>
+        <div class="row gap-sm">
+          <input id="inviteLinkInput" readonly />
+          <button class="btn btn-butter btn-sm" onclick="copiarInvite()">Copiar</button>
+        </div>
+      </div>
+
+      <button class="btn btn-coral btn-block" onclick="logout()">Cerrar sesión</button>
+    </section>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button class="nav-btn active" data-tab="hoy" onclick="switchTab('hoy')"><span class="ni">🏠</span>Hoy</button>
+    <button class="nav-btn" data-tab="gastos" onclick="switchTab('gastos')"><span class="ni">💸</span>Gastos</button>
+    <button class="nav-btn" data-tab="premios" onclick="switchTab('premios')"><span class="ni">🎁</span>Premios</button>
+    <button class="nav-btn" data-tab="agenda" onclick="switchTab('agenda')"><span class="ni">📅</span>Agenda</button>
+    <button class="nav-btn" data-tab="mas" onclick="switchTab('mas')"><span class="ni">💌</span>Más<span id="objBadge" class="nav-dot hidden">0</span></button>
+  </nav>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modalRoot"></div>
+
+  <script>
+    // =====================================================
+    // ⚙️ CONFIGURACIÓN SUPABASE
+    // =====================================================
+    const SUPABASE_URL = 'https://wrzzhiteicqzqohydlkz.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_AVS8jR0j4y89ji1G0_RTBQ_vmzqtDAf';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const FIJOS_BASE = [
+      { key: 'alquiler', label: '🏠 Alquiler' },
+      { key: 'expensas', label: '🏢 Expensas' },
+      { key: 'luz', label: '💡 Luz' },
+      { key: 'gas', label: '🔥 Gas' },
+      { key: 'internet', label: '🌐 Internet' },
+      { key: 'abl', label: '🧾 ABL' }
+    ];
+    const VAR_CATS = [
+      { key: 'super', label: '🛒 Compras súper' },
+      { key: 'gustitos', label: '🍦 Gustitos' },
+      { key: 'salidas', label: '🍕 Salidas compartidas' }
+    ];
+
+    let state = {
+      user: null, perfil: null, hogar: null, miembros: [],
+      tareas: [], registros: [], objeciones: [], premios: [], eventos: [],
+      presupuestos: [], fijosMes: [], variables: [], varResp: [],
+      authMode: 'login', gastosSub: 'fijos'
+    };
+
+    const hoyISO = () => new Date().toISOString().slice(0, 10);
+    const mesActual = () => new Date().toISOString().slice(0, 7);
+
+    // =====================================================
+    // AUTH & INIT (BLINDADO)
+    // =====================================================
+    (async function init() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const inv = params.get('invite');
+        if (inv) {
+          document.getElementById('authInvite').value = inv;
+          document.getElementById('inviteBanner').textContent = `¡Te invitaron al hogar ${inv}! Creá tu cuenta o entrá.`;
+          setAuthMode('reg');
+        }
+        document.getElementById('gastosMes').value = mesActual();
+        document.getElementById('evFecha').value = hoyISO();
+        const { data: { session }, error } = await sb.auth.getSession();
+        if (error) throw error;
+        if (session) {
+          state.user = session.user;
+          await asegurarPerfilYHogar();
+        } else {
+          document.getElementById('authScreen').classList.remove('hidden');
+        }
+      } catch (err) {
+        console.error('Error al iniciar:', err);
+        document.getElementById('authScreen').classList.remove('hidden');
+        document.getElementById('authMsg').textContent = 'Error de conexión: ' + err.message;
+      }
+    })();
+
+    function setAuthMode(m) {
+      state.authMode = m;
+      document.getElementById('authTabLogin').classList.toggle('active', m === 'login');
+      document.getElementById('authTabReg').classList.toggle('active', m === 'reg');
+      document.getElementById('regNameField').classList.toggle('hidden', m !== 'reg');
+      document.getElementById('regInviteField').classList.toggle('hidden', m !== 'reg');
+    }
+
+    async function submitAuth() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPass').value;
+      const msg = document.getElementById('authMsg');
+      msg.textContent = '';
+      try {
+        if (state.authMode === 'login') {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          state.user = data.user;
+        } else {
+          const nombre = document.getElementById('authName').value.trim() || 'Jugador';
+          const { data, error } = await sb.auth.signUp({ email, password, options: { data: { nombre } } });
+          if (error) throw error;
+          state.user = data.user;
+        }
+        await asegurarPerfilYHogar();
+      } catch (e) { msg.textContent = e.message; }
+    }
+
+    async function asegurarPerfilYHogar() {
+      const inv = document.getElementById('authInvite').value.trim();
+
+      let { data: perfil, error: errSel } = await sb
+        .from('perfiles')
+        .select('*')
+        .eq('id', state.user.id)
+        .maybeSingle();
+
+      if (errSel) throw new Error('Error leyendo perfil: ' + errSel.message);
+
+      if (!perfil) {
+        const nombre = document.getElementById('authName').value.trim() || state.user.email.split('@')[0];
+        const { data: pNew, error: errIns } = await sb
+          .from('perfiles')
+          .insert({ id: state.user.id, nombre, color_pastel: '#FF9EC7' })
+          .select()
+          .single();
+
+        if (errIns) throw new Error('Error creando perfil: ' + errIns.message);
+        perfil = pNew;
+      }
+
+      if (!perfil.hogar_id) {
+        if (inv) {
+          const { error: errRpc } = await sb.rpc('unirse_a_hogar', { p_codigo: inv });
+          if (errRpc) throw new Error('Error uniéndose al hogar: ' + errRpc.message);
+        } else {
+          const { data: h, error: errH } = await sb
+            .from('hogares')
+            .insert({ creado_por: state.user.id, nombre: 'Nuestro Hogar' })
+            .select()
+            .single();
+
+          if (errH) throw new Error('Error creando hogar: ' + errH.message);
+
+          const { error: errUpd } = await sb
+            .from('perfiles')
+            .update({ hogar_id: h.id })
+            .eq('id', state.user.id);
+
+          if (errUpd) throw new Error('Error vinculando hogar: ' + errUpd.message);
+
+          await sb.from('tareas_config').insert([
+            { hogar_id: h.id, titulo: 'Lavar platos', icono: '🍽️', puntos: 10 },
+            { hogar_id: h.id, titulo: 'Sacar basura', icono: '🗑️', puntos: 5 },
+            { hogar_id: h.id, titulo: 'Barrer / Aspirar', icono: '🧹', puntos: 15 },
+            { hogar_id: h.id, titulo: 'Cocinar', icono: '🍳', puntos: 15 }
+          ]);
+        }
+        const { data: refreshed, error: errRef } = await sb
+          .from('perfiles')
+          .select('*')
+          .eq('id', state.user.id)
+          .single();
+        if (errRef) throw new Error('Error recargando perfil: ' + errRef.message);
+        perfil = refreshed;
+      }
+
+      state.perfil = perfil;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.remove('hidden');
+      await cargarTodo();
+      await revisarUnicornio();
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    // =====================================================
+    // CARGA DE DATOS
+    // =====================================================
+    async function cargarTodo() {
+      const hid = state.perfil.hogar_id;
+      const [h, mi, ta, re, ob, pr, ev, pre, fi, va, vr] = await Promise.all([
+        sb.from('hogares').select('*').eq('id', hid).single(),
+        sb.from('perfiles').select('*').eq('hogar_id', hid),
+        sb.from('tareas_config').select('*').eq('hogar_id', hid).eq('activa', true).order('created_at'),
+        sb.from('tareas_registro').select('*').eq('hogar_id', hid).order('created_at', { ascending: false }),
+        sb.from('objeciones').select('*').eq('hogar_id', hid).eq('estado', 'pendiente'),
+        sb.from('premios').select('*').eq('hogar_id', hid).order('costo_puntos'),
+        sb.from('eventos_agenda').select('*').eq('hogar_id', hid).order('fecha'),
+        sb.from('presupuestos_categoria').select('*').eq('hogar_id', hid),
+        sb.from('gastos_fijos_mes').select('*').eq('hogar_id', hid),
+        sb.from('gastos_variables').select('*').eq('hogar_id', hid).order('fecha', { ascending: false }),
+        sb.from('gastos_variables_responsables').select('*')
+      ]);
+      state.hogar = h.data;
+      state.miembros = mi.data || [];
+      state.tareas = ta.data || [];
+      state.registros = re.data || [];
+      state.objeciones = ob.data || [];
+      state.premios = pr.data || [];
+      state.eventos = ev.data || [];
+      state.presupuestos = pre.data || [];
+      state.fijosMes = fi.data || [];
+      state.variables = va.data || [];
+      state.varResp = vr.data || [];
+
+      document.getElementById('hogarNombreTxt').textContent = state.hogar?.nombre || 'Nuestro Hogar';
+      document.getElementById('inviteLinkInput').value = `${location.origin}${location.pathname}?invite=${state.hogar?.codigo_invitacion || ''}`;
+
+      const badge = document.getElementById('objBadge');
+      badge.textContent = state.objeciones.length;
+      badge.classList.toggle('hidden', state.objeciones.length === 0);
+
+      renderHoy(); renderGastos(); renderPremios(); renderAgenda(); renderMas();
+    }
+
+    function puntosDe(uid) {
+      const ganados = state.registros
+        .filter(r => r.usuario_id === uid && r.estado === 'aprobada')
+        .reduce((a, b) => a + b.puntos_otorgados, 0);
+      const canjeados = state.premios
+        .filter(p => p.canjeado_por === uid)
+        .reduce((a, b) => a + b.costo_puntos, 0);
+      const pen = state.miembros.find(m => m.id === uid)?.puntos_penalizacion || 0;
+      return ganados - canjeados - pen;
+    }
+
+    function nombreDe(uid) { return state.miembros.find(m => m.id === uid)?.nombre || 'Jugador'; }
+
+    // =====================================================
+    // TAB HOY + OBJECIONES
+    // =====================================================
+    function renderHoy() {
+      const pWrap = document.getElementById('podiumWrap');
+      const m = state.miembros.slice(0, 2);
+      const scores = m.map(x => ({ ...x, pts: puntosDe(x.id) }));
+      const maxPts = Math.max(...scores.map(s => s.pts), 0);
+
+      pWrap.innerHTML = scores.map((s, i) => `
+        <div class="player">
+          ${s.pts === maxPts && maxPts > 0 ? '<div class="crown">👑</div>' : ''}
+          <div class="avatar" style="background:${i === 0 ? 'var(--pink)' : 'var(--sky)'}">${i === 0 ? '🦄' : '🐻'}</div>
+          <div class="bold">${s.nombre}</div>
+          <div class="score-big">${s.pts}</div>
+          <div class="small muted">pts disponibles</div>
+        </div>`).join('') || '<p class="muted">Invitá a tu pareja desde "Más"</p>';
+
+      if (scores.length === 2) {
+        const tot = Math.max(scores[0].pts, 0) + Math.max(scores[1].pts, 0) || 1;
+        document.getElementById('compareBar').style.width = `${(Math.max(scores[0].pts, 0) / tot) * 100}%`;
+        document.getElementById('compareTxt').textContent = `${scores[0].nombre} (${scores[0].pts}) vs ${scores[1].nombre} (${scores[1].pts})`;
+      }
+
+      document.getElementById('tareasGrid').innerHTML = state.tareas.map(t => `
+        <div class="task-chip" onclick="registrarTarea('${t.id}')">
+          <span class="task-emoji">${t.icono}</span>
+          <div class="bold small">${t.titulo}</div>
+          <span class="badge badge-mint">+${t.puntos} pts</span>
+        </div>`).join('');
+
+      const hoy = state.registros.filter(r => r.fecha === hoyISO());
+      document.getElementById('hechasHoyList').innerHTML = hoy.length ? hoy.map(r => `
+        <div class="list-item">
+          <div>
+            <div class="bold small">${r.titulo_snapshot} <span class="badge ${r.estado==='en_disputa'?'badge-butter':r.estado==='rechazada'?'badge-coral':'badge-mint'}">${r.estado === 'en_disputa' ? '⚖️ En disputa' : r.estado === 'rechazada' ? 'Rechazada' : '+' + r.puntos_otorgados + ' pts'}</span></div>
+            <div class="muted small">Por ${nombreDe(r.usuario_id)}</div>
+          </div>
+          ${r.usuario_id !== state.user.id && r.estado === 'aprobada'
+            ? `<button class="btn btn-butter btn-sm" onclick="abrirObjecion('${r.id}')">⚖️ Objetar</button>`
+            : ''}
+        </div>`).join('') : '<p class="muted small">Todavía no registraron tareas hoy.</p>';
+    }
+
+    async function registrarTarea(tareaId) {
+      const t = state.tareas.find(x => x.id === tareaId);
+      if (!t) return;
+      await sb.from('tareas_registro').insert({
+        hogar_id: state.perfil.hogar_id, tarea_id: t.id, titulo_snapshot: t.titulo,
+        usuario_id: state.user.id, puntos_otorgados: t.puntos, fecha: hoyISO()
+      });
+      confetti({ particleCount: 55, spread: 60, origin: { y: 0.7 } });
+      await cargarTodo();
+    }
+
+    function abrirObjecion(registroId) {
+      showModal(`
+        <h3>⚖️ Objetar tarea</h3>
+        <p class="muted small">Elegí un motivo rápido. Los puntos quedan congelados hasta que ambos decidan.</p>
+        <div class="field"><select id="objMotivo">
+          <option>Faltó un poquito</option>
+          <option>La hice yo</option>
+          <option>Puntos mal cargados</option>
+          <option>Otro motivo</option>
+        </select></div>
+        <div class="field"><textarea id="objNota" rows="2" placeholder="Nota opcional (con amor 😅)"></textarea></div>
+        <div class="row gap-sm">
+          <button class="btn btn-block" style="background:var(--surface-soft)" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-butter btn-block" onclick="confirmarObjecion('${registroId}')">Enviar objeción</button>
+        </div>
+      `);
+    }
+
+    async function confirmarObjecion(registroId) {
+      await sb.from('tareas_registro').update({ estado: 'en_disputa' }).eq('id', registroId);
+      await sb.from('objeciones').insert({
+        hogar_id: state.perfil.hogar_id, registro_id: registroId, creada_por: state.user.id,
+        motivo_rapido: document.getElementById('objMotivo').value,
+        comentario: document.getElementById('objNota').value
+      });
+      closeModal();
+      await cargarTodo();
+    }
+
+    async function resolverObjecion(objId, regId, resolucion) {
+      const reg = state.registros.find(r => r.id === regId);
+      let upd = { estado: 'aprobada' };
+      if (resolucion === 'rechazada') upd = { estado: 'rechazada', puntos_otorgados: 0 };
+      if (resolucion === 'mitad_puntos') upd = { estado: 'aprobada', puntos_otorgados: Math.round((reg?.puntos_otorgados || 0) / 2) };
+      await sb.from('tareas_registro').update(upd).eq('id', regId);
+      await sb.from('objeciones').update({ estado: 'resuelta', resolucion, resuelta_por: state.user.id, resuelta_at: new Date().toISOString() }).eq('id', objId);
+      await cargarTodo();
+    }
+
+    // =====================================================
+    // TAB GASTOS
+    // =====================================================
+    function setGastosSub(s) {
+      state.gastosSub = s;
+      document.getElementById('gTabFijos').classList.toggle('active', s === 'fijos');
+      document.getElementById('gTabVar').classList.toggle('active', s === 'var');
+      document.getElementById('gastosFijosWrap').classList.toggle('hidden', s !== 'fijos');
+      document.getElementById('gastosVarWrap').classList.toggle('hidden', s !== 'var');
+    }
+
+    function renderGastos() {
+      const mes = document.getElementById('gastosMes').value || mesActual();
+      document.getElementById('gastosFijosWrap').innerHTML = FIJOS_BASE.map(f => {
+        const row = state.fijosMes.find(x => x.categoria === f.key && x.anio_mes === mes);
+        const cfg = state.presupuestos.find(p => p.categoria === f.key);
+        const diaV = row?.dia_vencimiento_estimado ?? cfg?.dia_vencimiento_estimado ?? 10;
+        return `
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="bold">${f.label}</div>
+                <div class="muted small">Vence aprox. día ${diaV} · ${row ? `Resp: <b>${nombreDe(row.responsable_id)}</b>` : 'Sin asignar'}</div>
+              </div>
+              <span class="badge ${row?.pagado ? 'badge-mint' : 'badge-butter'}">${row?.pagado ? 'Pagado ✅' : 'Pendiente'}</span>
+            </div>
+            <div class="row gap-sm" style="margin-top:10px;">
+              <button class="btn btn-sky btn-sm" onclick="abrirEditarFijo('${f.key}','${f.label}','${mes}',${diaV})">${row ? 'Editar / Comprobante' : 'Asignar y pagar'}</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('gvRespChecks').innerHTML = state.miembros.map(m => `
+        <label style="display:flex;align-items:center;gap:5px;margin:0 12px 0 0;color:var(--text);">
+          <input type="checkbox" class="gv-chk" value="${m.id}" checked style="width:auto;" /> ${m.nombre}
+        </label>`).join('');
+
+      const varsMes = state.variables.filter(v => (v.fecha || '').startsWith(mes));
+      document.getElementById('termometrosWrap').innerHTML = VAR_CATS.map(c => {
+        const spent = varsMes.filter(v => v.categoria === c.key).reduce((a, b) => a + Number(b.monto), 0);
+        const cfg = state.presupuestos.find(p => p.categoria === c.key);
+        const budget = Number(cfg?.presupuesto_mensual || 0);
+        const pct = budget > 0 ? Math.min(100, Math.round((spent / budget) * 100)) : 0;
+        const over = budget > 0 && spent > budget;
+        return `
+          <div class="card ${over ? 'overbudget' : ''}">
+            <div class="row"><span class="bold">${c.label}</span><span class="small bold">${over ? '🚨 EXCEDIDO' : `$${spent.toLocaleString()} / $${budget.toLocaleString()}`}</span></div>
+            <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:${over ? 'var(--coral)' : pct > 80 ? 'var(--butter)' : 'var(--mint)'}"></div></div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('gvList').innerHTML = varsMes.length ? varsMes.map(v => {
+        const resps = state.varResp.filter(r => r.gasto_id === v.id).map(r => nombreDe(r.usuario_id)).join(' + ');
+        return `<div class="list-item"><div><div class="bold small">${v.descripcion}</div><div class="muted small">${v.categoria} · ${v.fecha} · Resp: ${resps || nombreDe(v.pagado_por)}</div></div><span class="bold">$${Number(v.monto).toLocaleString()}</span></div>`;
+      }).join('') : '<p class="muted small">Sin gastos variables en este mes.</p>';
+    }
+
+    function abrirEditarFijo(cat, label, mes, diaDef) {
+      const row = state.fijosMes.find(x => x.categoria === cat && x.anio_mes === mes);
+      showModal(`
+        <h3>${label} (${mes})</h3>
+        <div class="field"><label>Responsable (obligatorio)</label>
+          <select id="gfResp">${state.miembros.map(m => `<option value="${m.id}" ${row?.responsable_id===m.id?'selected':''}>${m.nombre}</option>`).join('')}</select>
+        </div>
+        <div class="row gap-sm">
+          <div class="field" style="flex:1"><label>Día venc. estimado</label><input id="gfDia" type="number" min="1" max="31" value="${row?.dia_vencimiento_estimado ?? diaDef}" /></div>
+          <div class="field" style="flex:1"><label>Monto real ($)</label><input id="gfMonto" type="number" step="0.01" value="${row?.monto_real || ''}" /></div>
+        </div>
+        <div class="field"><label><input id="gfPagado" type="checkbox" ${row?.pagado ? 'checked' : ''} style="width:auto;" /> Marcar como pagado</label></div>
+        <div class="field"><label>Foto comprobante (opcional)</label><input id="gfFile" type="file" accept="image/*" /></div>
+        <div class="row gap-sm">
+          <button class="btn btn-block" style="background:var(--surface-soft)" onclick="closeModal()">Cerrar</button>
+          <button class="btn btn-mint btn-block" onclick="guardarFijo('${cat}','${mes}')">Guardar</button>
+        </div>
+      `);
+    }
+
+    async function guardarFijo(cat, mes) {
+      const responsable_id = document.getElementById('gfResp').value;
+      const dia = Number(document.getElementById('gfDia').value) || 10;
+      const monto_real = Number(document.getElementById('gfMonto').value) || null;
+      const pagado = document.getElementById('gfPagado').checked;
+      let comprobante_path = null;
+      const file = document.getElementById('gfFile').files[0];
+      if (file) {
+        const path = `${state.perfil.hogar_id}/${mes}/${cat}-${Date.now()}.${file.name.split('.').pop()}`;
+        const { error: upErr } = await sb.storage.from('comprobantes-hogar').upload(path, file, { upsert: true });
+        if (!upErr) comprobante_path = path;
+      }
+      await sb.from('gastos_fijos_mes').upsert({
+        hogar_id: state.perfil.hogar_id, categoria: cat, anio_mes: mes, responsable_id,
+        dia_vencimiento_estimado: dia, monto_real, pagado, fecha_pago: pagado ? hoyISO() : null,
+        ...(comprobante_path ? { comprobante_path } : {})
+      }, { onConflict: 'hogar_id,categoria,anio_mes' });
+      await sb.from('presupuestos_categoria').upsert({
+        hogar_id: state.perfil.hogar_id, categoria: cat, tipo: 'fijo', dia_vencimiento_estimado: dia
+      }, { onConflict: 'hogar_id,categoria' });
+      closeModal();
+      await cargarTodo();
+    }
+
+    async function guardarGastoVariable() {
+      const categoria = document.getElementById('gvCat').value;
+      const descripcion = document.getElementById('gvDesc').value.trim();
+      const monto = Number(document.getElementById('gvMonto').value);
+      const checked = [...document.querySelectorAll('.gv-chk:checked')].map(x => x.value);
+      if (!descripcion || !monto || !checked.length) return alert('Completá descripción, monto y al menos 1 responsable.');
+      const { data: gv } = await sb.from('gastos_variables').insert({
+        hogar_id: state.perfil.hogar_id, categoria, descripcion, monto, fecha: hoyISO(), pagado_por: state.user.id
+      }).select().single();
+      const pct = +(100 / checked.length).toFixed(2);
+      await sb.from('gastos_variables_responsables').insert(checked.map(uid => ({ gasto_id: gv.id, usuario_id: uid, porcentaje: pct })));
+      document.getElementById('gvDesc').value = '';
+      document.getElementById('gvMonto').value = '';
+      await cargarTodo();
+      const cfg = state.presupuestos.find(p => p.categoria === categoria);
+      const spent = state.variables.filter(v => v.categoria === categoria && (v.fecha||'').startsWith(mesActual())).reduce((a,b)=>a+Number(b.monto),0);
+      if (cfg && Number(cfg.presupuesto_mensual) > 0 && spent > Number(cfg.presupuesto_mensual)) {
+        const pen = Number(cfg.penalizacion_puntos || 10);
+        const me = state.miembros.find(m => m.id === state.user.id);
+        await sb.from('perfiles').update({ puntos_penalizacion: (me?.puntos_penalizacion || 0) + pen }).eq('id', state.user.id);
+        alert(`🚨 ¡Se pasaron del presupuesto de ${categoria}! Penalización: -${pen} pts.`);
+        await cargarTodo();
+      }
+    }
+
+    function abrirModalPresupuestos() {
+      showModal(`
+        <h3>⚙️ Presupuestos mensuales</h3>
+        ${VAR_CATS.map(c => {
+          const cfg = state.presupuestos.find(p => p.categoria === c.key);
+          return `<div class="field"><label>${c.label} ($) / Penalización pts</label>
+            <div class="row gap-sm">
+              <input id="bp-${c.key}" type="number" value="${cfg?.presupuesto_mensual || 0}" placeholder="Tope $" />
+              <input id="pen-${c.key}" type="number" value="${cfg?.penalizacion_puntos || 10}" style="width:90px" placeholder="Pts" />
+            </div></div>`;
+        }).join('')}
+        <div class="row gap-sm">
+          <button class="btn btn-block" style="background:var(--surface-soft)" onclick="closeModal()">Cerrar</button>
+          <button class="btn btn-mint btn-block" onclick="guardarPresupuestos()">Guardar</button>
+        </div>
+      `);
+    }
+
+    async function guardarPresupuestos() {
+      for (const c of VAR_CATS) {
+        await sb.from('presupuestos_categoria').upsert({
+          hogar_id: state.perfil.hogar_id, categoria: c.key, tipo: 'variable',
+          presupuesto_mensual: Number(document.getElementById(`bp-${c.key}`).value) || 0,
+          penalizacion_puntos: Number(document.getElementById(`pen-${c.key}`).value) || 10
+        }, { onConflict: 'hogar_id,categoria' });
+      }
+      closeModal();
+      await cargarTodo();
+    }
+
+    // =====================================================
+    // PREMIOS, AGENDA, UNICORNIO Y CONFIG
+    // =====================================================
+    function renderPremios() {
+      const misPts = puntosDe(state.user.id);
+      document.getElementById('misPuntosBadge').textContent = `${misPts} pts`;
+      document.getElementById('premiosList').innerHTML = state.premios.length ? state.premios.map(p => `
+        <div class="list-item">
+          <div><div class="bold">${p.icono} ${p.titulo}</div><div class="muted small">${p.canjeado_por ? `Canjeado por ${nombreDe(p.canjeado_por)}` : `${p.costo_puntos} pts`}</div></div>
+          ${!p.canjeado_por ? `<button class="btn btn-mint btn-sm" ${misPts < p.costo_puntos ? 'disabled' : ''} onclick="canjearPremio('${p.id}')">Canjear</button>` : '<span class="badge badge-mint">¡Listo!</span>'}
+        </div>`).join('') : '<p class="muted small">Agreguen sus primeros premios.</p>';
+    }
+
+    async function crearPremio() {
+      const titulo = document.getElementById('prTitulo').value.trim();
+      const costo = Number(document.getElementById('prCosto').value);
+      if (!titulo || !costo) return;
+      await sb.from('premios').insert({ hogar_id: state.perfil.hogar_id, icono: document.getElementById('prIcono').value || '🎁', titulo, costo_puntos: costo, creado_por: state.user.id });
+      document.getElementById('prTitulo').value = ''; document.getElementById('prCosto').value = '';
+      await cargarTodo();
+    }
+
+    async function canjearPremio(id) {
+      await sb.from('premios').update({ canjeado_por: state.user.id, canjeado_at: new Date().toISOString() }).eq('id', id);
+      confetti({ particleCount: 100, spread: 80 });
+      await cargarTodo();
+    }
+
+    function renderAgenda() {
+      document.getElementById('agendaList').innerHTML = state.eventos.length ? state.eventos.map(e => `
+        <div class="list-item">
+          <div><div class="bold small">${e.titulo}</div><div class="muted small">${e.fecha}</div></div>
+          <span class="badge ${e.tipo==='comun'?'badge-sky':e.tipo==='mio'?'badge-mint':'badge-butter'}">${e.tipo}</span>
+        </div>`).join('') : '<p class="muted small">Sin eventos cargados.</p>';
+    }
+
+    async function crearEvento() {
+      const titulo = document.getElementById('evTitulo').value.trim();
+      const fecha = document.getElementById('evFecha').value;
+      if (!titulo || !fecha) return;
+      await sb.from('eventos_agenda').insert({ hogar_id: state.perfil.hogar_id, titulo, fecha, tipo: document.getElementById('evTipo').value, creado_por: state.user.id });
+      document.getElementById('evTitulo').value = '';
+      await cargarTodo();
+    }
+
+    function renderMas() {
+      document.getElementById('objecionesList').innerHTML = state.objeciones.length ? state.objeciones.map(o => `
+        <div class="card disputa" style="margin-bottom:8px;">
+          <div class="bold small">Motivo: ${o.motivo_rapido}</div>
+          <div class="muted small">${o.comentario || ''} · Por ${nombreDe(o.creada_por)}</div>
+          <div class="row gap-sm" style="margin-top:8px;">
+            <button class="btn btn-mint btn-sm" onclick="resolverObjecion('${o.id}','${o.registro_id}','aprobada_igual')">Aprobar</button>
+            <button class="btn btn-butter btn-sm" onclick="resolverObjecion('${o.id}','${o.registro_id}','mitad_puntos')">Mitad pts</button>
+            <button class="btn btn-coral btn-sm" onclick="resolverObjecion('${o.id}','${o.registro_id}','rechazada')">Rechazar</button>
+          </div>
+        </div>`).join('') : '<p class="muted small">¡Todo en paz! Sin objeciones pendientes.</p>';
+
+      document.getElementById('configTareasList').innerHTML = state.tareas.map(t => `
+        <div class="list-item"><span class="small">${t.icono} ${t.titulo} (${t.puntos} pts)</span><button class="btn btn-coral btn-sm" onclick="borrarTarea('${t.id}')">✕</button></div>`).join('');
+    }
+
+    async function crearTarea() {
+      const titulo = document.getElementById('tTitulo').value.trim();
+      const puntos = Number(document.getElementById('tPuntos').value);
+      if (!titulo || !puntos) return;
+      await sb.from('tareas_config').insert({ hogar_id: state.perfil.hogar_id, icono: document.getElementById('tIcono').value || '✨', titulo, puntos });
+      document.getElementById('tTitulo').value = ''; document.getElementById('tPuntos').value = '';
+      await cargarTodo();
+    }
+
+    async function borrarTarea(id) {
+      await sb.from('tareas_config').update({ activa: false }).eq('id', id);
+      await cargarTodo();
+    }
+
+    async function enviarUnicornio() {
+      const contenido = document.getElementById('uniTexto').value.trim();
+      const otro = state.miembros.find(m => m.id !== state.user.id);
+      if (!contenido || !otro) return alert('Escribí un mensaje (y asegurate de que tu pareja ya esté en el hogar).');
+      await sb.from('mensajitos_unicornio').insert({ hogar_id: state.perfil.hogar_id, de_usuario: state.user.id, para_usuario: otro.id, contenido });
+      document.getElementById('uniTexto').value = '';
+      confetti({ particleCount: 40, spread: 50 });
+    }
+
+    async function revisarUnicornio() {
+      const { data } = await sb.from('mensajitos_unicornio').select('*').eq('para_usuario', state.user.id).eq('leido', false).limit(1);
+      if (data && data.length) {
+        const msg = data[0];
+        await sb.from('mensajitos_unicornio').update({ leido: true }).eq('id', msg.id);
+        showModal(`<div style="font-size:3.5rem;">🦄💌</div><h3>¡Llegó un mensajito!</h3><p style="font-size:1.1rem;margin:12px 0;">"${msg.contenido}"</p><button class="btn btn-pink btn-block" onclick="closeModal()">Aww, gracias ✨</button>`, true);
+      }
+    }
+
+    function switchTab(t) {
+      ['hoy','gastos','premios','agenda','mas'].forEach(k => document.getElementById(`tab-${k}`).classList.toggle('hidden', k !== t));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+    }
+    function toggleDark() { document.body.classList.toggle('dark'); }
+    function copiarInvite() { navigator.clipboard.writeText(document.getElementById('inviteLinkInput').value); alert('¡Link copiado!'); }
+    function showModal(html, center = false) {
+      document.getElementById('modalRoot').innerHTML = `<div class="overlay ${center?'center-modal':''}" onclick="if(event.target===this)closeModal()"><div class="sheet">${html}</div></div>`;
+    }
+    function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+  </script>
+</body>
+</html>
